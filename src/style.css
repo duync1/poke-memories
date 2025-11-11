@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+html,
+body {
+  font-family: "Odibee Sans", cursive;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-roboto {
+  font-family: "Roboto", sans-serif;
+}

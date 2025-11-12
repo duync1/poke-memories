@@ -21,6 +21,19 @@ const allImages = Array.from(
   (_, i) => `/images_pokemon/${i + 1}.png`
 );
 
+const shuffledImages = computed(() => {
+  if (!selectedLevel.value) return [];
+  const totalCells = selectedLevel.value.size ** 2;
+  const pairsCount = totalCells / 2;
+
+  const selected = [...allImages]
+    .sort(() => Math.random() - 0.5)
+    .slice(0, pairsCount);
+
+  const paired = [...selected, ...selected];
+  return paired.sort(() => Math.random() - 0.5);
+});
+
 const windowWidth = ref(window.innerWidth);
 const windowHeight = ref(window.innerHeight);
 
@@ -60,11 +73,71 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener("resize", handleResize);
 });
+const flippedCards = ref<number[]>([]);
+const matchedCards = ref<number[]>([]);
+const score = ref(0);
+const showResult = ref(false);
+
+const totalPairs = computed(() => {
+  if (!selectedLevel.value) return 0;
+  return (selectedLevel.value.size * selectedLevel.value.size) / 2;
+});
+
+function handleFlip(index: number) {
+  if (
+    flippedCards.value.includes(index) ||
+    matchedCards.value.includes(index)
+  ) {
+    return;
+  }
+
+  flippedCards.value.push(index);
+
+  if (flippedCards.value.length === 2) {
+    const [first, second] = flippedCards.value;
+    const isMatch =
+      shuffledImages.value[first as number] ===
+      shuffledImages.value[second as number];
+
+    if (isMatch) {
+      matchedCards.value.push(first as number, second as number);
+      flippedCards.value = [];
+
+      // Cộng 100 điểm cho mỗi lần match đúng
+      score.value += 100;
+
+      // Kiểm tra win condition
+      if (matchedCards.value.length === shuffledImages.value.length) {
+        setTimeout(() => {
+          showResult.value = true;
+        }, 500);
+      }
+    } else {
+      setTimeout(() => {
+        flippedCards.value = [];
+      }, 1500);
+    }
+  }
+}
+
+function resetGame() {
+  selectedLevel.value = null;
+  flippedCards.value = [];
+  matchedCards.value = [];
+  score.value = 0;
+  showResult.value = false;
+}
 </script>
 
 <template>
   <div class="mx-auto bg-[#7e405f]">
-    <template v-if="!selectedLevel">
+    <!-- Result Screen -->
+    <template v-if="showResult">
+      <Result :score="score" @restart="resetGame" />
+    </template>
+
+    <!-- Menu Screen -->
+    <template v-else-if="!selectedLevel">
       <div class="flex flex-col items-center gap-8 mt-20">
         <h1 class="text-4xl font-bold text-[#EE9D9E] text-[4.5rem] uppercase">
           Poke Memories
@@ -97,6 +170,7 @@ onBeforeUnmount(() => {
       </div>
     </template>
 
+    <!-- Game Screen -->
     <template v-else>
       <div
         class="grid gap-3 mx-auto"
@@ -105,14 +179,18 @@ onBeforeUnmount(() => {
           gridAutoRows: `${cellSize}px`,
         }"
       >
-        <div v-for="i in gridItems" :key="i" class="w-full h-full">
-          <Interact :front-image="`/images_pokemon/${i + 1}.png`" />
-        </div>
+        <Interact
+          v-for="(img, i) in shuffledImages"
+          :key="i"
+          :front-image="img"
+          :is-flipped="flippedCards.includes(i) || matchedCards.includes(i)"
+          @flip="() => handleFlip(i)"
+        />
       </div>
 
       <button
         class="mt-4 px-4 py-2 bg-[#EE9D9E] text-[#7e405f] font-bold rounded"
-        @click="selectedLevel = null"
+        @click="resetGame"
       >
         Back to menu
       </button>
@@ -120,10 +198,9 @@ onBeforeUnmount(() => {
   </div>
 
   <footer
+    v-if="!showResult"
     class="fixed bottom-4 text-center text-[#EE9D9E] text-[1.5rem] w-full font-bold"
   >
     <p>This game by DuyNC</p>
   </footer>
-
-  <!-- <Result /> -->
 </template>

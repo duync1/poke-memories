@@ -1,14 +1,26 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
 
 const props = defineProps({
   frontImage: String,
+  isFlipped: Boolean,
 });
 
-const isFlipped = ref(false);
+const emit = defineEmits(["flip"]);
+
+const isFlippedLocal = ref(false);
+
+watch(
+  () => props.isFlipped,
+  (val) => {
+    isFlippedLocal.value = val;
+  }
+);
+
 const backImage = "/public/images_pokemon/icon_back.png";
+
 const flipCard = () => {
-  isFlipped.value = !isFlipped.value;
+  emit("flip");
 };
 </script>
 
@@ -19,7 +31,7 @@ const flipCard = () => {
   >
     <div
       class="card-flipper w-full h-full transition-transform duration-500"
-      :class="{ 'is-flipped': isFlipped }"
+      :class="{ 'is-flipped': isFlippedLocal }"
     >
       <div class="card-face card-back-face">
         <img :src="backImage" alt="" class="w-[50%] h-[50%] object-cover" />

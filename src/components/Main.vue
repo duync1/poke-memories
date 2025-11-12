@@ -87,7 +87,7 @@ onMounted(() => {
 // Cleanup on unmount
 onBeforeUnmount(() => {
   window.removeEventListener("resize", handleResize);
-  clearAllTimeouts(); // Clear tất cả timeouts khi component unmount
+  clearAllTimeouts(); // Clear timeouts when component unmounts
 });
 
 // Game state variables

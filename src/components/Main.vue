@@ -3,24 +3,38 @@ import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import Card from "./Card.vue";
 import Interact from "./Interact.vue";
 import Result from "./Result.vue";
+import {
+  GRID_GAP,
+  FOOTER_HEIGHT,
+  BUTTON_HEIGHT,
+  HORIZONTAL_PADDING,
+  VERTICAL_PADDING,
+  MAX_GRID_WIDTH,
+  MIN_CELL_SIZE,
+  MAX_CELL_SIZE,
+  DEFAULT_SIZE,
+} from "../constants/game";
 
+// Variable for selected level
 const selectedLevel = ref<{ level: string; size: number } | null>(null);
 
+// Level options
+const LEVELS = [
+  { level: "Easy", size: 4 },
+  { level: "Normal", size: 6 },
+  { level: "Hard", size: 8 },
+  { level: "Super Hard", size: 10 },
+];
+
+// Function to select level
 function handleSelect({ level, size }: { level: string; size: number }) {
   selectedLevel.value = { level, size };
 }
 
-const gridItems = computed(() => {
-  if (!selectedLevel.value) return [] as number[];
-  const n = selectedLevel.value.size * selectedLevel.value.size;
-  return Array.from({ length: n }, (_, i) => i);
-});
+// Variable for images
+const allImages = Array.from({ length: 64 }, (_, i) => `/images/${i + 1}.png`);
 
-const allImages = Array.from(
-  { length: 64 },
-  (_, i) => `/images_pokemon/${i + 1}.png`
-);
-
+// Function to shuffle and select images based on level
 const shuffledImages = computed(() => {
   if (!selectedLevel.value) return [];
   const totalCells = selectedLevel.value.size ** 2;
@@ -34,31 +48,30 @@ const shuffledImages = computed(() => {
   return paired.sort(() => Math.random() - 0.5);
 });
 
+// Responsive cell size calculation
 const windowWidth = ref(window.innerWidth);
 const windowHeight = ref(window.innerHeight);
-
 const cellSize = computed(() => {
-  if (!selectedLevel.value) return 100;
+  if (!selectedLevel.value) return DEFAULT_SIZE;
 
   const size = selectedLevel.value.size;
-  const gap = 16;
-  const footerHeight = 80;
-  const buttonHeight = 60;
-  const horizontalPadding = 40;
-  const verticalPadding = 40;
 
-  const maxWidth = Math.min(1200, windowWidth.value - horizontalPadding);
-  const cellWidthFromViewport = (maxWidth - (size - 1) * gap) / size;
+  const maxWidth = Math.min(
+    MAX_GRID_WIDTH,
+    windowWidth.value - HORIZONTAL_PADDING
+  );
+  const cellWidthFromViewport = (maxWidth - (size - 1) * GRID_GAP) / size;
 
   const availableHeight =
-    windowHeight.value - footerHeight - buttonHeight - verticalPadding;
-  const cellHeightFromViewport = (availableHeight - (size - 1) * gap) / size;
+    windowHeight.value - FOOTER_HEIGHT - BUTTON_HEIGHT - VERTICAL_PADDING;
+  const cellHeightFromViewport =
+    (availableHeight - (size - 1) * GRID_GAP) / size;
 
   const calculatedSize = Math.floor(
     Math.min(cellWidthFromViewport, cellHeightFromViewport)
   );
 
-  return Math.max(40, Math.min(150, calculatedSize));
+  return Math.max(MIN_CELL_SIZE, Math.min(MAX_CELL_SIZE, calculatedSize));
 });
 
 function handleResize() {
@@ -66,27 +79,45 @@ function handleResize() {
   windowHeight.value = window.innerHeight;
 }
 
+// Event listeners for window resize
 onMounted(() => {
   window.addEventListener("resize", handleResize);
 });
 
+// Cleanup on unmount
 onBeforeUnmount(() => {
   window.removeEventListener("resize", handleResize);
+  clearAllTimeouts(); // Clear tất cả timeouts khi component unmount
 });
+
+// Game state variables
 const flippedCards = ref<number[]>([]);
 const matchedCards = ref<number[]>([]);
 const score = ref(0);
 const showResult = ref(false);
 
-const totalPairs = computed(() => {
-  if (!selectedLevel.value) return 0;
-  return (selectedLevel.value.size * selectedLevel.value.size) / 2;
-});
+// Timeout IDs for cleanup
+const flipTimeoutId = ref<number | null>(null);
+const resultTimeoutId = ref<number | null>(null);
 
+// Function to cleanup all timeouts
+function clearAllTimeouts() {
+  if (flipTimeoutId.value !== null) {
+    clearTimeout(flipTimeoutId.value);
+    flipTimeoutId.value = null;
+  }
+  if (resultTimeoutId.value !== null) {
+    clearTimeout(resultTimeoutId.value);
+    resultTimeoutId.value = null;
+  }
+}
+
+// Function to handle card flip
 function handleFlip(index: number) {
   if (
     flippedCards.value.includes(index) ||
-    matchedCards.value.includes(index)
+    matchedCards.value.includes(index) ||
+    flippedCards.value.length >= 2
   ) {
     return;
   }
@@ -103,24 +134,26 @@ function handleFlip(index: number) {
       matchedCards.value.push(first as number, second as number);
       flippedCards.value = [];
 
-      // Cộng 100 điểm cho mỗi lần match đúng
       score.value += 100;
 
-      // Kiểm tra win condition
       if (matchedCards.value.length === shuffledImages.value.length) {
-        setTimeout(() => {
+        resultTimeoutId.value = setTimeout(() => {
           showResult.value = true;
+          resultTimeoutId.value = null;
         }, 500);
       }
     } else {
-      setTimeout(() => {
+      flipTimeoutId.value = setTimeout(() => {
         flippedCards.value = [];
+        flipTimeoutId.value = null;
       }, 1500);
     }
   }
 }
 
+// Function to reset the game
 function resetGame() {
+  clearAllTimeouts();
   selectedLevel.value = null;
   flippedCards.value = [];
   matchedCards.value = [];
@@ -147,24 +180,11 @@ function resetGame() {
         </h2>
         <div class="grid grid-cols-4 gap-8">
           <Card
-            :size="4"
-            level="Easy"
-            @click="handleSelect({ level: 'Easy', size: 4 })"
-          />
-          <Card
-            :size="6"
-            level="Normal"
-            @click="handleSelect({ level: 'Normal', size: 6 })"
-          />
-          <Card
-            :size="8"
-            level="Hard"
-            @click="handleSelect({ level: 'Hard', size: 8 })"
-          />
-          <Card
-            :size="10"
-            level="Super Hard"
-            @click="handleSelect({ level: 'Super Hard', size: 10 })"
+            v-for="value in LEVELS"
+            :key="value.level"
+            :size="value.size"
+            :level="value.level"
+            @click="handleSelect(value)"
           />
         </div>
       </div>
@@ -197,6 +217,7 @@ function resetGame() {
     </template>
   </div>
 
+  <!-- Footer -->
   <footer
     v-if="!showResult"
     class="fixed bottom-4 text-center text-[#EE9D9E] text-[1.5rem] w-full font-bold"

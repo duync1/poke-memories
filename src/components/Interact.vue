@@ -17,17 +17,14 @@ watch(
   }
 );
 
-const backImage = "/public/images_pokemon/icon_back.png";
+const backImage = "/images/icon_back.png";
 
-const flipCard = () => {
-  emit("flip");
-};
 </script>
 
 <template>
   <div
     class="w-full h-full rounded-[1rem] overflow-hidden shadow-[0px_3px_18px_3px_rgba(0,0,0,0.2)] cursor-pointer flex items-center justify-center"
-    @click="flipCard"
+    @click="emit('flip')"
   >
     <div
       class="card-flipper w-full h-full transition-transform duration-500"

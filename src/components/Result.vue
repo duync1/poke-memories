@@ -4,10 +4,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["restart"]);
-
-function handleRestart() {
-  emit("restart");
-}
 </script>
 
 <template>
@@ -19,7 +15,7 @@ function handleRestart() {
     <h3 class="text-[2.5rem]">Score: {{ props.score }} points</h3>
     <button
       class="bg-transparent border-2 border-[#EE9D9E] text-[#EE9D9E] px-6 py-3 rounded-lg hover:bg-[#EE9D9E] hover:text-[#7e405f] transition-all duration-500 ease-in-out cursor-pointer text-[1.5rem]"
-      @click="handleRestart"
+      @click="emit('restart')"
     >
       Start Again
     </button>

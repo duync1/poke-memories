@@ -1,0 +1,9 @@
+export const GRID_GAP = 16;
+export const FOOTER_HEIGHT = 80;
+export const BUTTON_HEIGHT = 60;
+export const HORIZONTAL_PADDING = 40;
+export const VERTICAL_PADDING = 40;
+export const MAX_GRID_WIDTH = 1200;
+export const MIN_CELL_SIZE = 40;
+export const MAX_CELL_SIZE = 150;
+export const DEFAULT_SIZE = 100;
